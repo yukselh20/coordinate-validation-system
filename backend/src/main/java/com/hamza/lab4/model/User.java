@@ -18,7 +18,7 @@ public class User implements Serializable {
     @Column(unique = true, nullable = false)
     private String username;
 
-    @Column(nullable = false)
+    @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
     public User(String username, String passwordHash) {

@@ -23,26 +23,36 @@
         </div>
         <button type="submit" class="submit-btn">{{ isLogin ? 'Login' : 'Register' }}</button>
         <p v-if="error" class="error">{{ error }}</p>
+        <p v-if="successMessage" class="success">{{ successMessage }}</p>
       </form>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import axios from 'axios'
 
 const router = useRouter()
+const route = useRoute()
 const isLogin = ref(true)
 const username = ref('')
 const password = ref('')
 const error = ref('')
+const successMessage = ref('')
 
-const API_URL = 'http://localhost:8080/lab-jsf-app/api/auth'
+onMounted(() => {
+  if (route.query.error === 'login_required') {
+    error.value = 'Please log in to access the application.'
+  }
+})
+
+const API_URL = '/lab-jsf-app/api/auth'
 
 const handleSubmit = async () => {
   error.value = ''
+  successMessage.value = ''
   try {
     const endpoint = isLogin.value ? '/login' : '/register'
     const response = await axios.post(`${API_URL}${endpoint}`, {
@@ -55,7 +65,7 @@ const handleSubmit = async () => {
       localStorage.setItem('username', response.data.username)
       router.push('/main')
     } else {
-      alert('Registration successful! Please login.')
+      successMessage.value = 'Registration successful! Please login.'
       isLogin.value = true
     }
   } catch (e) {
@@ -71,10 +81,8 @@ const handleSubmit = async () => {
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  /* Background handled by global body style */
 }
 
-/* Header style handled by global .header class */
 
 .auth-container {
   background: white;
@@ -144,5 +152,12 @@ const handleSubmit = async () => {
   color: #ff4444;
   margin-top: 1rem;
   text-align: center;
+}
+
+.success {
+  color: #4caf50;
+  margin-top: 1rem;
+  text-align: center;
+  font-weight: bold;
 }
 </style>

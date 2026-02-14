@@ -134,7 +134,6 @@ input[type="password"] {
     text-align: center;
     font-weight: bold;
     display: none;
-    /* Controlled by Vue v-show/v-if */
     border-radius: 4px;
 }
 

@@ -58,6 +58,23 @@
             <button type="submit" :disabled="!!yError || !!rError">Check Point</button>
             <button type="button" @click="clearPoints" style="background-color: #ff9800;">Clear History</button>
           </div>
+          <div class="graph-controls" style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <button 
+              type="button" 
+              @click="graphMode = 'page'" 
+              :style="{ background: graphMode === 'page' ? '#4CAF50' : '#ccc', flex: 1 }"
+            >Show Page</button>
+            <button 
+              type="button" 
+              @click="graphMode = 'all'" 
+              :style="{ background: graphMode === 'all' ? '#2196F3' : '#ccc', flex: 1 }"
+            >Show All</button>
+            <button 
+              type="button" 
+              @click="graphMode = 'none'" 
+              :style="{ background: graphMode === 'none' ? '#607D8B' : '#ccc', flex: 1 }"
+            >Hide All</button>
+          </div>
         </form>
       </div>
 
@@ -66,8 +83,8 @@
         <div id="graph">
           <svg 
             ref="svgGraph" 
-            width="400" 
-            height="400" 
+            width="600" 
+            height="600" 
             @click="handleGraphClick" 
             style="display: block; margin: 0 auto; background-color: white;"
           >
@@ -77,67 +94,66 @@
                 <path d="M 50 0 L 0 0 0 50" fill="none" stroke="lightgray" stroke-width="1"/>
               </pattern>
             </defs>
-            <rect width="400" height="400" fill="url(#grid)" />
+            <rect width="600" height="600" fill="url(#grid)" />
 
-            <!-- Axes -->
-            <line x1="200" y1="0" x2="200" y2="400" stroke="black" stroke-width="2" />
-            <line x1="0" y1="200" x2="400" y2="200" stroke="black" stroke-width="2" />
+            <line x1="300" y1="0" x2="300" y2="600" stroke="black" stroke-width="2" />
+            <line x1="0" y1="300" x2="600" y2="300" stroke="black" stroke-width="2" />
             
-            <!-- Arrows -->
-            <polygon points="200,0 195,10 205,10" fill="black" />
-            <polygon points="400,200 390,195 390,205" fill="black" />
+            <polygon points="300,0 295,10 305,10" fill="black" />
+            <polygon points="600,300 590,295 590,305" fill="black" />
 
-            <!-- Dynamic Shapes based on R -->
-            <template v-if="r > 0">
-              <!-- Q1: Quarter Circle -->
-              <path :d="`M 200 200 L 200 ${200 - scale*r} A ${scale*r} ${scale*r} 0 0 1 ${200 + scale*r} 200 Z`" fill="rgba(0, 0, 255, 0.3)" />
+            <!-- Rotatable Group -->
+            <g :transform="r < 0 ? 'rotate(180, 300, 300)' : ''">
+              <template v-if="absR > 0">
+                <path :d="`M 300 300 L 300 ${300 - scale*absR} A ${scale*absR} ${scale*absR} 0 0 1 ${300 + scale*absR} 300 Z`" fill="rgba(0, 0, 255, 0.3)" />
+                
+                <polygon :points="`300,300 300,${300 - scale*absR/2} ${300 - scale*absR},300`" fill="rgba(0, 0, 255, 0.3)" />
+                
+                <rect :x="300 - scale*absR/2" :y="300" :width="scale*absR/2" :height="scale*absR" fill="rgba(0, 0, 255, 0.3)" />
+              </template>
+
+              <circle
+                v-for="point in graphPoints" 
+                :key="point.id"
+                :cx="300 + point.x * scale" 
+                :cy="300 - point.y * scale" 
+                r="4" 
+                :fill="point.hit ? 'green' : 'red'" 
+              />
+            </g>
+
+            <text x="310" y="15" font-size="14">Y</text>
+            <text x="585" y="290" font-size="14">X</text>
+
+            <template v-if="absR > 0">
+               <!-- Positive X -->
+              <text :x="300 + scale*absR" y="315" font-size="12" text-anchor="middle">{{ r < 0 ? -r : r }}</text>
+              <text :x="300 + scale*absR/2" y="315" font-size="12" text-anchor="middle">{{ (r < 0 ? -r : r)/2 }}</text>
               
-              <!-- Q2: Triangle -->
-              <polygon :points="`200,200 200,${200 - scale*r/2} ${200 - scale*r},200`" fill="rgba(0, 0, 255, 0.3)" />
+              <!-- Negative X -->
+              <text :x="300 - scale*absR/2" y="315" font-size="12" text-anchor="middle">-{{ (r < 0 ? -r : r)/2 }}</text>
+              <text :x="300 - scale*absR" y="315" font-size="12" text-anchor="middle">-{{ r < 0 ? -r : r }}</text>
+
+              <!-- Positive Y -->
+              <text x="315" :y="300 - scale*absR" font-size="12" alignment-baseline="middle">{{ r < 0 ? -r : r }}</text>
+              <text x="315" :y="300 - scale*absR/2" font-size="12" alignment-baseline="middle">{{ (r < 0 ? -r : r)/2 }}</text>
               
-              <!-- Q3: Rectangle -->
-              <rect :x="200 - scale*r/2" :y="200" :width="scale*r/2" :height="scale*r" fill="rgba(0, 0, 255, 0.3)" />
+              <!-- Negative Y -->
+              <text x="315" :y="300 + scale*absR/2" font-size="12" alignment-baseline="middle">-{{ (r < 0 ? -r : r)/2 }}</text>
+              <text x="315" :y="300 + scale*absR" font-size="12" alignment-baseline="middle">-{{ r < 0 ? -r : r }}</text>
+              
+              <!-- Ticks X -->
+              <line :x1="300 + scale*absR" y1="295" :x2="300 + scale*absR" y2="305" stroke="black" />
+              <line :x1="300 + scale*absR/2" y1="295" :x2="300 + scale*absR/2" y2="305" stroke="black" />
+              <line :x1="300 - scale*absR/2" y1="295" :x2="300 - scale*absR/2" y2="305" stroke="black" />
+              <line :x1="300 - scale*absR" y1="295" :x2="300 - scale*absR" y2="305" stroke="black" />
+
+              <!-- Ticks Y -->
+              <line x1="295" :y1="300 - scale*absR" x2="305" :y2="300 - scale*absR" stroke="black" />
+              <line x1="295" :y1="300 - scale*absR/2" x2="305" :y2="300 - scale*absR/2" stroke="black" />
+              <line x1="295" :y1="300 + scale*absR/2" x2="305" :y2="300 + scale*absR/2" stroke="black" />
+              <line x1="295" :y1="300 + scale*absR" x2="305" :y2="300 + scale*absR" stroke="black" />
             </template>
-
-            <!-- Axis Labels -->
-            <text x="210" y="15" font-size="14">Y</text>
-            <text x="385" y="190" font-size="14">X</text>
-
-            <!-- Dynamic R Labels -->
-            <template v-if="r > 0">
-              <!-- X Axis Labels -->
-              <text :x="200 + scale*r" y="215" font-size="12" text-anchor="middle">{{ r }}</text>
-              <text :x="200 + scale*r/2" y="215" font-size="12" text-anchor="middle">{{ r/2 }}</text>
-              <text :x="200 - scale*r/2" y="215" font-size="12" text-anchor="middle">-{{ r/2 }}</text>
-              <text :x="200 - scale*r" y="215" font-size="12" text-anchor="middle">-{{ r }}</text>
-
-              <!-- Y Axis Labels -->
-              <text x="215" :y="200 - scale*r" font-size="12" alignment-baseline="middle">{{ r }}</text>
-              <text x="215" :y="200 - scale*r/2" font-size="12" alignment-baseline="middle">{{ r/2 }}</text>
-              <text x="215" :y="200 + scale*r/2" font-size="12" alignment-baseline="middle">-{{ r/2 }}</text>
-              <text x="215" :y="200 + scale*r" font-size="12" alignment-baseline="middle">-{{ r }}</text>
-              
-              <!-- Tick Marks -->
-              <line :x1="200 + scale*r" y1="195" :x2="200 + scale*r" y2="205" stroke="black" />
-              <line :x1="200 + scale*r/2" y1="195" :x2="200 + scale*r/2" y2="205" stroke="black" />
-              <line :x1="200 - scale*r/2" y1="195" :x2="200 - scale*r/2" y2="205" stroke="black" />
-              <line :x1="200 - scale*r" y1="195" :x2="200 - scale*r" y2="205" stroke="black" />
-
-              <line x1="195" :y1="200 - scale*r" x2="205" :y2="200 - scale*r" stroke="black" />
-              <line x1="195" :y1="200 - scale*r/2" x2="205" :y2="200 - scale*r/2" stroke="black" />
-              <line x1="195" :y1="200 + scale*r/2" x2="205" :y2="200 + scale*r/2" stroke="black" />
-              <line x1="195" :y1="200 + scale*r" x2="205" :y2="200 + scale*r" stroke="black" />
-            </template>
-
-            <!-- Points -->
-            <circle 
-              v-for="point in points" 
-              :key="point.id"
-              :cx="200 + point.x * scale" 
-              :cy="200 - point.y * scale" 
-              r="4" 
-              :fill="point.hit ? 'green' : 'red'" 
-            />
           </svg>
         </div>
       </div>
@@ -157,7 +173,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="p in points" :key="p.id">
+              <tr v-for="p in displayedPoints" :key="p.id">
                 <td>{{ p.x }}</td>
                 <td>{{ p.y }}</td>
                 <td>{{ p.r }}</td>
@@ -168,13 +184,18 @@
             </tbody>
           </table>
         </div>
+        <div class="pagination-controls" style="margin-top: 10px; display: flex; justify-content: center; gap: 15px; align-items: center;">
+          <button @click="prevPage" :disabled="currentPage === 1">Previous</button>
+          <span>Page {{ currentPage }} of {{ totalPages || 1 }}</span>
+          <button @click="nextPage" :disabled="currentPage >= totalPages">Next</button>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 
@@ -187,14 +208,55 @@ const y = ref('') // Changed to string for input handling
 const r = ref(1)
 const points = ref([])
 const yError = ref('')
-const rError = ref('')
 const scale = 50 // Pixels per unit
+const currentPage = ref(1)
+const pageSize = 5
+const graphMode = ref('page') // 'page', 'all', 'none'
 
-const API_URL = 'http://localhost:8080/lab-jsf-app/api/points'
+const totalPages = computed(() => Math.ceil(points.value.length / pageSize))
 
-const axiosInstance = axios.create({
-  headers: { Authorization: `Bearer ${token}` }
+const displayedPoints = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  const end = start + pageSize
+  return points.value.slice(start, end)
 })
+
+const graphPoints = computed(() => {
+  if (graphMode.value === 'all') return points.value
+  if (graphMode.value === 'none') return []
+  return displayedPoints.value
+})
+
+const rError = computed(() => {
+  if (r.value === 0) return 'R cannot be zero'
+  return ''
+})
+
+const absR = computed(() => Math.abs(r.value))
+const graphSign = computed(() => r.value >= 0 ? 1 : -1)
+
+const nextPage = () => {
+  if (currentPage.value < totalPages.value) currentPage.value++
+}
+
+const prevPage = () => {
+  if (currentPage.value > 1) currentPage.value--
+}
+
+const API_URL = '/lab-jsf-app/api/points'
+
+const axiosInstance = axios.create()
+
+axiosInstance.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+  },
+  (error) => Promise.reject(error)
+)
 
 const handleYInput = (event) => {
   let val = event.target.value;
@@ -240,11 +302,6 @@ const validateY = () => {
 
 const setR = (val) => {
   r.value = val
-  if (val <= 0) {
-    rError.value = 'R must be positive'
-  } else {
-    rError.value = ''
-  }
 }
 
 const loadPoints = async () => {
@@ -281,8 +338,8 @@ const clearPoints = async () => {
 }
 
 const handleGraphClick = async (event) => {
-  if (r.value <= 0) {
-    alert('Please select a positive Radius first!')
+  if (r.value === 0) {
+    alert('R cannot be zero!')
     return
   }
 
@@ -291,9 +348,15 @@ const handleGraphClick = async (event) => {
   const clickX = event.clientX - rect.left
   const clickY = event.clientY - rect.top
 
-  
-  const mathX = (clickX - 200) / scale
-  const mathY = (200 - clickY) / scale
+  // Center is now 300, 300 (Canvas 600x600)
+  let mathX = (clickX - 300) / scale
+  let mathY = (300 - clickY) / scale
+
+  // If graph is rotated (R < 0), invert coordinates to match visual click
+  if (r.value < 0) {
+    mathX = -mathX
+    mathY = -mathY
+  }
 
   try {
     const res = await axiosInstance.post(API_URL, {
@@ -313,7 +376,15 @@ const logout = () => {
   router.push('/')
 }
 
-onMounted(loadPoints)
+let pollTimer = null
+onMounted(() => {
+  loadPoints()
+  pollTimer = setInterval(loadPoints, 2000)
+})
+
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer)
+})
 </script>
 
 <style scoped>

@@ -7,4 +7,5 @@ import vue from '@vitejs/plugin-vue'
 // JavaScript that the browser can understand.
 export default defineConfig({
   plugins: [vue()],
+  base: './'
 })

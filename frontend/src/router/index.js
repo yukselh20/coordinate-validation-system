@@ -8,14 +8,17 @@ const routes = [
 ]
 
 const router = createRouter({
-    history: createWebHistory(),
+    history: createWebHistory('/lab-jsf-app/'),
     routes
 })
 
 router.beforeEach((to, from, next) => {
     const isAuthenticated = localStorage.getItem('token')
-    if (to.meta.requiresAuth && !isAuthenticated) {
-        next('/')
+
+    if (to.path === '/' && isAuthenticated) {
+        next('/main')
+    } else if (to.meta.requiresAuth && !isAuthenticated) {
+        next({ path: '/', query: { error: 'login_required' } })
     } else {
         next()
     }

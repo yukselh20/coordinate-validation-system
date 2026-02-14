@@ -23,7 +23,7 @@ public class AuthResource {
         try {
             authService.register(credentials.getUsername(), credentials.getPasswordHash());
             return Response.ok(Map.of("message", "User registered successfully")).build();
-        } catch (IllegalArgumentException e) {
+        } catch (com.hamza.lab4.exception.UserAlreadyExistsException e) {
             return Response.status(Response.Status.CONFLICT).entity(Map.of("error", e.getMessage())).build();
         } catch (Exception e) {
             return Response.status(Response.Status.BAD_REQUEST).entity(Map.of("error", "Registration failed")).build();
